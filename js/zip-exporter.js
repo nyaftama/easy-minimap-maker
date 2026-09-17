@@ -3,8 +3,8 @@
  * GPX / GeoJSON / JSON 生成 & JSZip による一括ダウンロード
  */
 
-import { RouteInterpolator } from './interpolator.js?v=1.03';
-import { saveOrShareFile } from './download-helper.js?v=1.03';
+import { RouteInterpolator } from './interpolator.js?v=1.03a';
+import { saveOrShareFile } from './download-helper.js?v=1.03a';
 
 export class ZipExporter {
     /**

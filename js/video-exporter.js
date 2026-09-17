@@ -4,7 +4,7 @@
  * (Safari/iOS対応 & 非対応環境向け MediaRecorder フォールバック付き)
  */
 
-import { RouteInterpolator } from './interpolator.js?v=1.03';
+import { RouteInterpolator } from './interpolator.js?v=1.03a';
 
 export class VideoExporter {
     constructor(renderEngine) {

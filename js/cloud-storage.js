@@ -1,7 +1,7 @@
 // cloud-storage.js
 // Supabase 認証およびプロジェクトデータのクラウド保存管理モジュール
 
-import { getSupabaseClient } from './supabase-config.js?v=1.03';
+import { getSupabaseClient } from './supabase-config.js?v=1.03a';
 
 export class CloudStorage {
     constructor() {
@@ -95,6 +95,20 @@ export class CloudStorage {
         const { error } = await this.client.auth.signOut();
         this.currentProjectId = null;
         if (error) throw error;
+    }
+
+    /**
+     * アカウント削除（Supabase RPC delete_user の実行）
+     */
+    async deleteAccount() {
+        if (!this.client) throw new Error('Supabase クライアントが初期化されていません');
+        if (!this.currentUser) throw new Error('ログインしていません');
+
+        const { error } = await this.client.rpc('delete_user');
+        if (error) throw error;
+
+        await this.signOut();
+        return true;
     }
 
     /**

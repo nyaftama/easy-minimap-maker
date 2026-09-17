@@ -7,17 +7,17 @@
  * - モバイル端末でのボタン状態リセット
  */
 
-import { state } from './state.js?v=1.03';
-import { VideoController } from './video-controller.js?v=1.03';
-import { MapController } from './map-controller.js?v=1.03';
-import { TimelineEditor } from './timeline-editor.js?v=1.03';
-import { RenderEngine } from './render-engine.js?v=1.03';
-import { VideoExporter } from './video-exporter.js?v=1.03';
-import { ZipExporter } from './zip-exporter.js?v=1.03';
-import { CloudStorage } from './cloud-storage.js?v=1.03';
-import { saveOrShareFile } from './download-helper.js?v=1.03';
-import { TutorialModal } from './tutorial-modal.js?v=1.03';
-import { RouteInterpolator } from './interpolator.js?v=1.03';
+import { state } from './state.js?v=1.03a';
+import { VideoController } from './video-controller.js?v=1.03a';
+import { MapController } from './map-controller.js?v=1.03a';
+import { TimelineEditor } from './timeline-editor.js?v=1.03a';
+import { RenderEngine } from './render-engine.js?v=1.03a';
+import { VideoExporter } from './video-exporter.js?v=1.03a';
+import { ZipExporter } from './zip-exporter.js?v=1.03a';
+import { CloudStorage } from './cloud-storage.js?v=1.03a';
+import { saveOrShareFile } from './download-helper.js?v=1.03a';
+import { TutorialModal } from './tutorial-modal.js?v=1.03a';
+import { RouteInterpolator } from './interpolator.js?v=1.03a';
 
 class App {
     constructor() {
@@ -439,23 +439,11 @@ class App {
             this.tutorialModal?.open();
         });
 
-        // ログイン / ログアウト操作
+        // ログイン / アカウント管理(ログアウト・アカウント削除)操作
         const handleAuthAction = async () => {
             closeMenu();
-            if (this.cloudStorage.currentUser) {
-                const confirmed = await App.showModalConfirm(
-                    `「${this.cloudStorage.currentUser.email}」としてログイン中です。\nログアウトしますか？`,
-                    'ログアウト確認',
-                    'ログアウト',
-                    'キャンセル'
-                );
-                if (confirmed) {
-                    await this.cloudStorage.signOut();
-                }
-            } else {
-                const authModal = document.getElementById('authModal');
-                authModal?.classList.add('open');
-            }
+            const authModal = document.getElementById('authModal');
+            authModal?.classList.add('open');
         };
 
         document.getElementById('btnMobileAuthAction')?.addEventListener('click', handleAuthAction);
@@ -1192,21 +1180,59 @@ class App {
         // ログアウト処理
         const handleLogout = async () => {
             const confirmed = await App.showModalConfirm(
-                'ログアウトしますか？\n（ローカルの編集データは保持されます）',
+                'ログアウトしますか？\n（端末上の編集データは保持されます）',
                 'ログアウトの確認',
                 'ログアウト',
                 'キャンセル'
             );
             if (confirmed) {
                 try {
+                    closeAuthModal();
                     await this.cloudStorage.signOut();
                 } catch (err) {
                     App.showModalAlert('ログアウトに失敗しました: ' + err.message, 'エラー', 'warning');
                 }
             }
         };
-        btnStartLogout?.addEventListener('click', handleLogout);
+        // スタート画面のログアウトボタンおよびユーザー表示クリック時はアカウント管理モーダルを開く
+        const openAccountManagement = () => {
+            if (this.cloudStorage.currentUser) {
+                openAuthModal(true);
+            } else {
+                openAuthModal(true);
+            }
+        };
+        btnStartLogout?.addEventListener('click', openAccountManagement);
+        startAuthUser?.addEventListener('click', openAccountManagement);
         btnWsLogout?.addEventListener('click', handleLogout);
+        document.getElementById('btnModalLogout')?.addEventListener('click', handleLogout);
+
+        // アカウント削除処理 (RPC delete_user)
+        const handleDeleteAccount = async () => {
+            if (!this.cloudStorage.currentUser) {
+                App.showModalAlert('ログインしていません', 'エラー', 'warning');
+                return;
+            }
+            const userEmail = this.cloudStorage.currentUser.email || '';
+            const confirmed = await App.showModalConfirm(
+                `アカウント「${userEmail}」を完全に削除しますか？\n\n※クラウド上に保存されたすべてのプロジェクトデータが消去され、復旧できなくなります。\n（端末上の編集データは保持されます）`,
+                'アカウント削除の確認',
+                'アカウントを完全に削除',
+                'キャンセル',
+                true // isDanger
+            );
+            if (confirmed) {
+                try {
+                    closeAuthModal();
+                    await this.cloudStorage.deleteAccount();
+                    App.showToast('アカウントを削除しました');
+                } catch (err) {
+                    console.error('[VRM App] Delete account error:', err);
+                    App.showModalAlert('アカウント削除に失敗しました: ' + err.message, 'エラー', 'warning');
+                }
+            }
+        };
+        document.getElementById('btnModalDeleteAccount')?.addEventListener('click', handleDeleteAccount);
 
         // タブ切り替え
         tabLogin?.addEventListener('click', () => {
@@ -1353,11 +1379,19 @@ class App {
         if (user) {
             const email = user.email || 'ユーザー';
 
-            // スタート画面: ユーザー情報とログアウトボタンを表示、ログインボタン非表示
+            // スタート画面: ユーザー情報とログアウト・アカウント削除ボタンを表示、ログインボタン非表示
             if (startAuthUser) startAuthUser.style.display = 'inline-flex';
             if (startUserEmail) startUserEmail.textContent = email;
             if (btnStartLogout) btnStartLogout.style.display = 'inline-flex';
             if (btnStartLogin) btnStartLogin.style.display = 'none';
+
+            // 認証モーダル内のビュー切り替え (ログイン中表示)
+            const authLoggedInContainer = document.getElementById('authLoggedInContainer');
+            const authLoggedOutContainer = document.getElementById('authLoggedOutContainer');
+            const authLoggedInEmail = document.getElementById('authLoggedInEmail');
+            if (authLoggedInContainer) authLoggedInContainer.style.display = 'block';
+            if (authLoggedOutContainer) authLoggedOutContainer.style.display = 'none';
+            if (authLoggedInEmail) authLoggedInEmail.textContent = email;
 
             // デスクトップヘッダーインジケーター: 緑チェック表示
             if (wsAuthCheck) wsAuthCheck.style.display = 'flex';
@@ -1378,6 +1412,12 @@ class App {
             if (startAuthUser) startAuthUser.style.display = 'none';
             if (btnStartLogout) btnStartLogout.style.display = 'none';
             if (btnStartLogin) btnStartLogin.style.display = 'inline-flex';
+
+            // 認証モーダル内のビュー切り替え (未ログイン時表示)
+            const authLoggedInContainer = document.getElementById('authLoggedInContainer');
+            const authLoggedOutContainer = document.getElementById('authLoggedOutContainer');
+            if (authLoggedInContainer) authLoggedInContainer.style.display = 'none';
+            if (authLoggedOutContainer) authLoggedOutContainer.style.display = 'block';
 
             // デスクトップヘッダーインジケーター: 赤X表示
             if (wsAuthCheck) wsAuthCheck.style.display = 'none';

@@ -3123,6 +3123,12 @@ button:disabled,
     background: transparent;
     border: none;
     padding: 0;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.auth-user-simple:hover {
+    opacity: 0.8;
 }
 
 .auth-user-simple svg {
@@ -3581,4 +3587,84 @@ button:disabled,
     color: var(--text-muted);
     margin-top: 10px;
     line-height: 1.4;
+}
+
+/* アカウント管理 / ログアウト画面 (ログイン中ビュー) */
+.auth-logged-in-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.auth-logged-in-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.auth-logged-in-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+}
+
+.auth-logged-in-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.auth-logged-in-email {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    word-break: break-all;
+}
+
+.auth-danger-zone {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.auth-danger-desc {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    line-height: 1.4;
+}
+
+.btn-danger-outline {
+    background: transparent;
+    border: 1px solid #f87171;
+    color: #ef4444;
+}
+
+.btn-danger-outline:hover {
+    background: #fef2f2;
+    border-color: #ef4444;
+    color: #dc2626;
+}
+
+.btn-delete-account-subtle {
+    color: #ef4444 !important;
+    border-color: #fecaca !important;
+    background: #ffffff !important;
+}
+
+.btn-delete-account-subtle:hover {
+    background: #fef2f2 !important;
+    border-color: #f87171 !important;
+    color: #dc2626 !important;
 }
