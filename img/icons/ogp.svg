@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b101b" />
+      <stop offset="50%" stop-color="#080c14" />
+      <stop offset="100%" stop-color="#03060a" />
+    </linearGradient>
+
+    <!-- Ambient Blue Glow -->
+    <radialGradient id="ambientGlow" cx="28%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#1e40af" stop-opacity="0.4" />
+      <stop offset="60%" stop-color="#1d4ed8" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Icon Card Gradient (Proposal D) -->
+    <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e40af" />
+      <stop offset="60%" stop-color="#1d4ed8" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+
+    <!-- Inner Diamond Gradient -->
+    <linearGradient id="innerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0369a1" />
+    </linearGradient>
+
+    <!-- Icon Shadow Filter -->
+    <filter id="iconShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#000000" flood-opacity="0.7" />
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#1d4ed8" flood-opacity="0.25" />
+    </filter>
+
+    <!-- Pin Shadow Filter -->
+    <filter id="pinShadow" x="-30%" y="-20%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.6" />
+    </filter>
+  </defs>
+
+  <!-- Base Dark Background -->
+  <rect width="1200" height="630" fill="url(#bgGrad)" />
+
+  <!-- Background Ambient Glow -->
+  <rect width="1200" height="630" fill="url(#ambientGlow)" />
+
+  <!-- Subtle Map Grid Pattern in Background -->
+  <g stroke="rgba(255, 255, 255, 0.04)" stroke-width="2">
+    <line x1="0" y1="120" x2="1200" y2="120" />
+    <line x1="0" y1="240" x2="1200" y2="240" />
+    <line x1="0" y1="360" x2="1200" y2="360" />
+    <line x1="0" y1="480" x2="1200" y2="480" />
+    <line x1="200" y1="0" x2="200" y2="630" />
+    <line x1="400" y1="0" x2="400" y2="630" />
+    <line x1="600" y1="0" x2="600" y2="630" />
+    <line x1="800" y1="0" x2="800" y2="630" />
+    <line x1="1000" y1="0" x2="1000" y2="630" />
+  </g>
+
+  <!-- Left: Proposal D Icon (Size 340x340) -->
+  <g transform="translate(100, 145)" filter="url(#iconShadow)">
+    <!-- Icon Rounded Base -->
+    <rect x="0" y="0" width="340" height="340" rx="80" ry="80" fill="url(#iconBg)" stroke="rgba(255, 255, 255, 0.2)" stroke-width="6" />
+
+    <!-- Pulse Ellipses -->
+    <g fill="none">
+      <ellipse cx="170" cy="235" rx="50" ry="18" stroke="rgba(255, 255, 255, 0.14)" stroke-width="3" />
+      <ellipse cx="170" cy="235" rx="100" ry="36" stroke="rgba(255, 255, 255, 0.24)" stroke-width="3.5" />
+      <ellipse cx="170" cy="235" rx="150" ry="54" stroke="rgba(255, 255, 255, 0.35)" stroke-width="4.5" />
+    </g>
+
+    <!-- Cross Dashed Lines -->
+    <g stroke="rgba(255, 255, 255, 0.2)" stroke-width="3" stroke-dasharray="6,6">
+      <line x1="50" y1="235" x2="290" y2="235" />
+      <line x1="170" y1="105" x2="170" y2="290" />
+    </g>
+
+    <!-- Diamond Pin (Hero) -->
+    <g filter="url(#pinShadow)">
+      <!-- Outer White -->
+      <polygon points="170,90 230,165 170,240 110,165" fill="#ffffff" />
+      <!-- Inner Sky Blue -->
+      <polygon points="170,111 213,165 170,219 127,165" fill="url(#innerGrad)" />
+      <!-- Center Dot -->
+      <circle cx="170" cy="165" r="16" fill="#ffffff" />
+    </g>
+  </g>
+
+  <!-- Right: Typography & Meta -->
+  <!-- Feature Badge -->
+  <g transform="translate(500, 160)">
+    <rect x="0" y="0" width="220" height="36" rx="18" fill="rgba(59, 130, 246, 0.15)" stroke="rgba(56, 189, 248, 0.4)" stroke-width="1.5" />
+    <text x="110" y="23" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="14" font-weight="700" fill="#38bdf8" text-anchor="middle" letter-spacing="0.05em">GPS不要・ブラウザ完結</text>
+  </g>
+
+  <!-- Main Title -->
+  <text x="500" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="52" font-weight="900" fill="#ffffff" letter-spacing="-0.02em">かんたんミニマップメーカー</text>
+
+  <!-- Subtitle -->
+  <text x="500" y="315" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="24" font-weight="600" fill="#94a3b8" letter-spacing="0.01em">街歩き・車載動画向け 現在地マップ作成ツール</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(500, 365)">
+    <!-- Pill 1 -->
+    <g transform="translate(0, 0)">
+      <rect width="180" height="40" rx="8" fill="#141c2b" stroke="#25354e" stroke-width="1.5" />
+      <text x="90" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="14" font-weight="700" fill="#cbd5e1" text-anchor="middle">クロマキー動画出力</text>
+    </g>
+
+    <!-- Pill 2 -->
+    <g transform="translate(192, 0)">
+      <rect width="180" height="40" rx="8" fill="#141c2b" stroke="#25354e" stroke-width="1.5" />
+      <text x="90" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="14" font-weight="700" fill="#cbd5e1" text-anchor="middle">OpenStreetMap連動</text>
+    </g>
+
+    <!-- Pill 3 -->
+    <g transform="translate(384, 0)">
+      <rect width="180" height="40" rx="8" fill="#141c2b" stroke="#25354e" stroke-width="1.5" />
+      <text x="90" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="14" font-weight="700" fill="#cbd5e1" text-anchor="middle">直感的な編集操作</text>
+    </g>
+  </g>
+
+  <!-- Bottom URL -->
+  <g transform="translate(500, 465)">
+    <text x="0" y="0" font-family="'SF Mono', monospace, -apple-system" font-size="16" font-weight="600" fill="#64748b">https://nyaftama.github.io/easy-minimap-maker/</text>
+  </g>
+</svg>
