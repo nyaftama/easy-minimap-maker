@@ -3,7 +3,7 @@
  * 動画再生制御・フレーム移動・ジョグスクラバー・軽量プレビューレンダリング
  */
 
-import { state } from './state.js?v=1.02a';
+import { state } from './state.js?v=1.03';
 
 export class VideoController {
     constructor(videoEl, options = {}) {

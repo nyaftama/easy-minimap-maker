@@ -7,16 +7,17 @@
  * - モバイル端末でのボタン状態リセット
  */
 
-import { state } from './state.js?v=1.02a';
-import { VideoController } from './video-controller.js?v=1.02a';
-import { MapController } from './map-controller.js?v=1.02a';
-import { TimelineEditor } from './timeline-editor.js?v=1.02a';
-import { RenderEngine } from './render-engine.js?v=1.02a';
-import { VideoExporter } from './video-exporter.js?v=1.02a';
-import { ZipExporter } from './zip-exporter.js?v=1.02a';
-import { CloudStorage } from './cloud-storage.js?v=1.02a';
-import { saveOrShareFile } from './download-helper.js?v=1.02a';
-import { TutorialModal } from './tutorial-modal.js?v=1.02a';
+import { state } from './state.js?v=1.03';
+import { VideoController } from './video-controller.js?v=1.03';
+import { MapController } from './map-controller.js?v=1.03';
+import { TimelineEditor } from './timeline-editor.js?v=1.03';
+import { RenderEngine } from './render-engine.js?v=1.03';
+import { VideoExporter } from './video-exporter.js?v=1.03';
+import { ZipExporter } from './zip-exporter.js?v=1.03';
+import { CloudStorage } from './cloud-storage.js?v=1.03';
+import { saveOrShareFile } from './download-helper.js?v=1.03';
+import { TutorialModal } from './tutorial-modal.js?v=1.03';
+import { RouteInterpolator } from './interpolator.js?v=1.03';
 
 class App {
     constructor() {
@@ -588,8 +589,169 @@ class App {
         const btnStart = document.getElementById('btnStartExport');
         const btnZip = document.getElementById('btnDownloadZip');
         const btnVideoOnly = document.getElementById('btnDownloadVideoOnly');
+        const btnPreview = document.getElementById('btnPreviewExport');
         const etaText = document.getElementById('exportEtaText');
         const exportSettingsContainer = document.getElementById('exportSettingsContainer');
+
+        // 静止画プレビューモーダル関連要素
+        const previewModal = document.getElementById('exportPreviewModal');
+        const btnClosePreview = document.getElementById('btnCloseExportPreviewModal');
+        const btnClosePreviewFooter = document.getElementById('btnCloseExportPreviewFooter');
+        const previewImg = document.getElementById('exportPreviewImg');
+        const previewMeta = document.getElementById('exportPreviewMeta');
+
+        // ツールシェア関連要素
+        const exportShareContainer = document.getElementById('exportShareContainer');
+        const btnExportShareFooter = document.getElementById('btnExportShareFooter');
+        const btnShareX = document.getElementById('btnShareX');
+        const btnShareCopy = document.getElementById('btnShareCopy');
+        const btnShareCopyText = document.getElementById('btnShareCopyText');
+
+        // プレビューモーダルを閉じる
+        const closePreviewModal = () => previewModal?.classList.remove('open');
+        btnClosePreview?.addEventListener('click', closePreviewModal);
+        btnClosePreviewFooter?.addEventListener('click', closePreviewModal);
+        previewModal?.addEventListener('click', (e) => {
+            if (e.target === previewModal) closePreviewModal();
+        });
+
+        // ツールシェア共通処理
+        const getShareData = () => {
+            const url = 'https://nyaftama.github.io/easy-minimap-maker/';
+            const text = 'かんたんミニマップメーカー';
+            return { url, text };
+        };
+
+        const shareViaX = () => {
+            const { url, text } = getShareData();
+            const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}&hashtags=${encodeURIComponent('かんたんミニマップメーカー,動画編集')}`;
+            window.open(tweetUrl, '_blank', 'noopener,noreferrer');
+        };
+
+        const shareViaNativeOrX = async () => {
+            const { url, text } = getShareData();
+            if (typeof navigator.share === 'function') {
+                try {
+                    await navigator.share({
+                        title: 'かんたんミニマップメーカー',
+                        text: `${text}\n#かんたんミニマップメーカー #動画編集`,
+                        url: url
+                    });
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+            shareViaX();
+        };
+
+        btnShareX?.addEventListener('click', shareViaX);
+        btnExportShareFooter?.addEventListener('click', shareViaNativeOrX);
+
+        btnShareCopy?.addEventListener('click', async () => {
+            const { url } = getShareData();
+            try {
+                await navigator.clipboard.writeText(url);
+                if (btnShareCopyText) {
+                    const orig = btnShareCopyText.textContent;
+                    btnShareCopyText.textContent = 'コピー完了！';
+                    setTimeout(() => {
+                        btnShareCopyText.textContent = orig;
+                    }, 2000);
+                }
+                App.showToast('ツールのURLをクリップボードにコピーしました');
+            } catch (e) {
+                App.showToast('URLのコピーに失敗しました');
+            }
+        });
+
+        // 静止画プレビュー (中間地点フレーム) 生成処理
+        btnPreview?.addEventListener('click', async () => {
+            if (state.keyframes.length === 0) {
+                App.showModalAlert('キーフレームが登録されていません。地図上をタップして地点を登録してください。', 'プレビュー不可', 'warning');
+                return;
+            }
+
+            let currentMarkerColor = '#2563eb';
+            if (markerColorSelect && markerColorSelect.value !== 'custom') {
+                currentMarkerColor = markerColorSelect.value;
+            } else if (markerColorPicker && markerColorPicker.value) {
+                currentMarkerColor = markerColorPicker.value;
+            }
+            if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(currentMarkerColor)) {
+                currentMarkerColor = '#2563eb';
+            }
+
+            const chosenZoom = exportZoomSelect ? parseInt(exportZoomSelect.value, 10) : 16;
+            const settings = {
+                fps: exportFpsSelect ? parseInt(exportFpsSelect.value, 10) : 15,
+                shape: shapeSelect?.value || 'circle',
+                chromaColor: chromaSelect?.value || '#00FF00',
+                showScale: checkScale ? checkScale.checked : true,
+                showRoute: checkRoute ? checkRoute.checked : true,
+                showPins: checkPins ? checkPins.checked : true,
+                markerColor: currentMarkerColor,
+                mapScale: mapScaleSelect ? parseFloat(mapScaleSelect.value) : 2,
+                zoom: chosenZoom
+            };
+
+            const origHtml = btnPreview.innerHTML;
+            btnPreview.disabled = true;
+            btnPreview.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" class="animate-spin">
+                    <line x1="12" y1="2" x2="12" y2="6"></line>
+                    <line x1="12" y1="18" x2="12" y2="22"></line>
+                    <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+                    <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+                    <line x1="2" y1="12" x2="6" y2="12"></line>
+                    <line x1="18" y1="12" x2="22" y2="12"></line>
+                    <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+                    <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+                </svg>
+                <span>生成中...</span>
+            `;
+
+            try {
+                const duration = state.videoDuration || (state.keyframes[state.keyframes.length - 1]?.time || 60);
+                const midTime = duration / 2;
+                const midPos = RouteInterpolator.interpolate(state.keyframes, midTime) || state.keyframes[0];
+
+                await this.renderEngine.prepareMarker(settings.markerColor);
+                if (settings.showPins !== false) {
+                    await this.renderEngine.preparePins(state.keyframes, settings.mapScale);
+                }
+
+                // 中間地点に必要なタイルをキャッシュ取得
+                await this.renderEngine.preloadTiles([midPos], settings.zoom, settings.mapScale);
+
+                // 1フレームを描画
+                this.renderEngine.renderFrame(midPos, state.keyframes, midTime, settings);
+
+                // Canvasから静止画データURLを生成
+                const dataUrl = this.renderEngine.canvas.toDataURL('image/png');
+                if (previewImg) previewImg.src = dataUrl;
+
+                const formatTime = (sec) => {
+                    const totalSec = Math.floor(sec);
+                    const m = Math.floor(totalSec / 60);
+                    const s = totalSec % 60;
+                    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                };
+
+                if (previewMeta) {
+                    previewMeta.textContent = `中間地点 ${formatTime(midTime)} / ${formatTime(duration)} （ズーム: ${settings.zoom}, スケール: ${Math.round(settings.mapScale * 100)}%）`;
+                }
+
+                previewModal?.classList.add('open');
+            } catch (err) {
+                console.error('[VRM App] Preview failed:', err);
+                App.showModalAlert('プレビュー画像の生成に失敗しました: ' + err.message, 'エラー', 'warning');
+            } finally {
+                btnPreview.disabled = false;
+                btnPreview.innerHTML = origHtml;
+            }
+        });
 
         // エクスポートモーダルのタブ切り替え (案B)
         const tabBtnBasic = document.getElementById('tabBtnBasic');
@@ -708,9 +870,15 @@ class App {
             }
             if (exportSettingsContainer) exportSettingsContainer.style.display = 'block';
             if (progressContainer) progressContainer.style.display = 'none';
+            if (exportShareContainer) exportShareContainer.style.display = 'none';
+            if (btnExportShareFooter) btnExportShareFooter.style.display = 'none';
             if (btnZip) btnZip.style.display = 'none';
             if (btnVideoOnly) btnVideoOnly.style.display = 'none';
             if (etaText) etaText.textContent = '';
+            if (btnPreview) {
+                btnPreview.disabled = false;
+                btnPreview.style.display = 'inline-flex';
+            }
             if (btnStart) {
                 btnStart.disabled = false;
                 btnStart.style.display = 'inline-flex';
@@ -719,7 +887,7 @@ class App {
                         stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="5 3 19 12 5 21 5 3"></polygon>
                     </svg>
-                    <span>エクスポート開始</span>
+                    <span>エクスポート</span>
                 `;
             }
         });
@@ -758,8 +926,11 @@ class App {
             };
             state.exportSettings = { ...state.exportSettings, ...settings };
 
-            // エクスポート中は設定変更を防ぐため設定コンテナを非表示化
+            // エクスポート中は設定変更を防ぐため設定コンテナおよびプレビュー・シェアを非表示化
             if (exportSettingsContainer) exportSettingsContainer.style.display = 'none';
+            if (btnPreview) btnPreview.style.display = 'none';
+            if (exportShareContainer) exportShareContainer.style.display = 'none';
+            if (btnExportShareFooter) btnExportShareFooter.style.display = 'none';
 
             // ボタン無効化 & 処理中表示
             btnStart.disabled = true;
@@ -816,9 +987,12 @@ class App {
 
                 this.lastExportedBlob = videoBlob;
 
-                // 完了時: ボタン切り替え（動画のみ保存 + ZIPでまとめて保存）
+                // 完了時: ボタン切り替え（動画のみ保存 + ZIPでまとめて保存 + シェア）
                 if (btnStart) btnStart.style.display = 'none';
+                if (btnPreview) btnPreview.style.display = 'none';
                 if (etaText) etaText.textContent = '';
+                if (exportShareContainer) exportShareContainer.style.display = 'block';
+                if (btnExportShareFooter) btnExportShareFooter.style.display = 'inline-flex';
 
                 // (1) 動画のみ保存 (btn-secondary)
                 if (btnVideoOnly) {
@@ -847,13 +1021,17 @@ class App {
             } catch (err) {
                 App.showModalAlert('エクスポート中にエラーが発生しました: ' + err.message, 'エラー', 'warning');
                 if (exportSettingsContainer) exportSettingsContainer.style.display = 'block';
+                if (btnPreview) {
+                    btnPreview.disabled = false;
+                    btnPreview.style.display = 'inline-flex';
+                }
                 btnStart.disabled = false;
                 btnStart.innerHTML = `
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="5 3 19 12 5 21 5 3"></polygon>
                     </svg>
-                    <span>エクスポート開始</span>
+                    <span>エクスポート</span>
                 `;
                 if (etaText) etaText.textContent = '';
             }
@@ -924,7 +1102,7 @@ class App {
                 setTimeout(() => {
                     try {
                         btn.blur();
-                    } catch (err) {}
+                    } catch (err) { }
                 }, 40);
             }
         };
@@ -1540,7 +1718,7 @@ class App {
     // 汎用ダイアログモーダルシステム (alert / confirm の代替)
     // ============================================================
 
-        /** トースト通知を表示 (静的ユーティリティ) */
+    /** トースト通知を表示 (静的ユーティリティ) */
     static showToast(message) {
         const toast = document.getElementById('vrmToast');
         const toastText = document.getElementById('vrmToastText');

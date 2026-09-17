@@ -8,7 +8,7 @@
  * - 最大10世代の Undo / Redo
  */
 
-import { state } from './state.js?v=1.02a';
+import { state } from './state.js?v=1.03';
 
 export class TimelineEditor {
     constructor(videoController) {
