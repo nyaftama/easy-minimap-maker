@@ -1,0 +1,18 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Easy Minimap Maker",
+        "supportEmail": "ctrsflvr@gmail.com",
+        "authorizedRedirectUris": [
+          "https://nyaftama-easy-minimap.firebaseapp.com/__/auth/handler"
+        ]
+      }
+    }
+  }
+}

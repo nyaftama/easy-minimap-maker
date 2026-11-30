@@ -7,17 +7,17 @@
  * - モバイル端末でのボタン状態リセット
  */
 
-import { state } from './state.js?v=1.03a';
-import { VideoController } from './video-controller.js?v=1.03a';
-import { MapController } from './map-controller.js?v=1.03a';
-import { TimelineEditor } from './timeline-editor.js?v=1.03a';
-import { RenderEngine } from './render-engine.js?v=1.03a';
-import { VideoExporter } from './video-exporter.js?v=1.03a';
-import { ZipExporter } from './zip-exporter.js?v=1.03a';
-import { CloudStorage } from './cloud-storage.js?v=1.03a';
-import { saveOrShareFile } from './download-helper.js?v=1.03a';
-import { TutorialModal } from './tutorial-modal.js?v=1.03a';
-import { RouteInterpolator } from './interpolator.js?v=1.03a';
+import { state } from './state.js?v=1.04';
+import { VideoController } from './video-controller.js?v=1.04';
+import { MapController } from './map-controller.js?v=1.04';
+import { TimelineEditor } from './timeline-editor.js?v=1.04';
+import { RenderEngine } from './render-engine.js?v=1.04';
+import { VideoExporter } from './video-exporter.js?v=1.04';
+import { ZipExporter } from './zip-exporter.js?v=1.04';
+import { CloudStorage } from './cloud-storage.js?v=1.04';
+import { saveOrShareFile } from './download-helper.js?v=1.04';
+import { TutorialModal } from './tutorial-modal.js?v=1.04';
+import { RouteInterpolator } from './interpolator.js?v=1.04';
 
 class App {
     constructor() {
@@ -41,7 +41,7 @@ class App {
         // 動画ファイルおよび位置情報キャッシュ
         this.currentVideoFile = null;
 
-        // クラウドストレージ (Supabase)
+        // クラウドストレージ (Firebase)
         this.cloudStorage = new CloudStorage();
 
         this.init();
@@ -1106,7 +1106,7 @@ class App {
 
 
     // ============================================================
-    // Supabase 認証管理 (メール/パスワード + OAuth)
+    // Firebase 認証管理 (メール/パスワード + Google)
     // ============================================================
 
     initAuth() {
@@ -1207,7 +1207,7 @@ class App {
         btnWsLogout?.addEventListener('click', handleLogout);
         document.getElementById('btnModalLogout')?.addEventListener('click', handleLogout);
 
-        // アカウント削除処理 (RPC delete_user)
+        // アカウント削除処理 (Firestore データ削除 + Firebase Auth ユーザー削除)
         const handleDeleteAccount = async () => {
             if (!this.cloudStorage.currentUser) {
                 App.showModalAlert('ログインしていません', 'エラー', 'warning');
@@ -1228,7 +1228,13 @@ class App {
                     App.showToast('アカウントを削除しました');
                 } catch (err) {
                     console.error('[VRM App] Delete account error:', err);
-                    App.showModalAlert('アカウント削除に失敗しました: ' + err.message, 'エラー', 'warning');
+                    let msg = err?.message || 'アカウント削除に失敗しました';
+                    if (err?.code === 'auth/requires-recent-login') {
+                        msg = 'セキュリティ保護のため再ログインが必要です。一度ログアウトしてログインし直した上で、再度アカウント削除を実行してください。';
+                    } else if (err?.code === 'auth/popup-closed-by-user') {
+                        msg = '再認証がキャンセルされたため、アカウント削除を中止しました。';
+                    }
+                    App.showModalAlert(msg, 'エラー', 'warning');
                 }
             }
         };
@@ -1313,13 +1319,24 @@ class App {
                 }
             } catch (err) {
                 if (errorMsg) {
-                    let msg = err.message || '認証に失敗しました';
-                    if (msg.includes('Invalid login credentials')) {
+                    const code = err?.code || '';
+                    let msg = err?.message || '認証に失敗しました';
+                    if (
+                        code === 'auth/invalid-credential' ||
+                        code === 'auth/user-not-found' ||
+                        code === 'auth/wrong-password'
+                    ) {
                         msg = 'メールアドレスまたはパスワードが正しくありません。';
-                    } else if (msg.includes('User already registered')) {
+                    } else if (code === 'auth/email-already-in-use') {
                         msg = 'このメールアドレスは既に登録されています。ログインをお試しください。';
-                    } else if (msg.includes('Password should be at least')) {
+                    } else if (code === 'auth/weak-password') {
                         msg = 'パスワードは6文字以上で設定してください。';
+                    } else if (code === 'auth/invalid-email') {
+                        msg = 'メールアドレスの形式が正しくありません。';
+                    } else if (code === 'auth/too-many-requests') {
+                        msg = '試行回数が多いため一時的に制限されています。しばらく経ってから再度お試しください。';
+                    } else if (code === 'auth/operation-not-allowed') {
+                        msg = 'この認証方法は現在有効化されていません。Firebase Console で設定を確認してください。';
                     }
                     errorMsg.textContent = msg;
                     errorMsg.style.display = 'block';
@@ -1329,14 +1346,24 @@ class App {
             }
         });
 
-        // ソーシャルログイン (Google / GitHub)
+        // ソーシャルログイン (Google)
         btnGoogle?.addEventListener('click', async () => {
             try {
                 if (errorMsg) errorMsg.style.display = 'none';
                 await this.cloudStorage.signInWithOAuth('google');
+                closeAuthModal();
             } catch (err) {
+                if (err?.code === 'auth/popup-closed-by-user') {
+                    return;
+                }
                 if (errorMsg) {
-                    errorMsg.textContent = 'Googleログインに失敗しました: ' + (err.message || '');
+                    let msg = err?.message || '';
+                    if (err?.code === 'auth/unauthorized-domain') {
+                        msg = 'このドメインは Firebase Console の「承認済みドメイン」に登録されていません。';
+                    } else if (err?.code === 'auth/popup-blocked') {
+                        msg = 'ポップアップがブロックされました。ブラウザのポップアップ許可設定を確認してください。';
+                    }
+                    errorMsg.textContent = 'Googleログインに失敗しました: ' + msg;
                     errorMsg.style.display = 'block';
                 }
             }
@@ -1436,7 +1463,7 @@ class App {
     }
 
     // ============================================================
-    // クラウドプロジェクト管理 (Supabase JSONB 保存・復元)
+    // クラウドプロジェクト管理 (Cloud Firestore 保存・復元)
     // ============================================================
 
     /**
@@ -1590,9 +1617,11 @@ class App {
             );
         } catch (err) {
             console.error('[CloudStorage] Save error:', err);
-            let msg = err.message || 'クラウド保存に失敗しました';
-            if (msg.includes('relation "public.projects" does not exist') || msg.includes('does not exist')) {
-                msg = 'Supabase 側に projects テーブルが作成されていません。\nSupabase ダッシュボードの SQL Editor でテーブル定義スクリプトを実行してください。';
+            let msg = err?.message || 'クラウド保存に失敗しました';
+            if (err?.code === 'permission-denied') {
+                msg = 'クラウド保存の権限がありません。ログイン状態と Firestore セキュリティルールを確認してください。';
+            } else if (err?.code === 'unavailable') {
+                msg = 'Firestore サーバーに接続できませんでした。ネットワーク状況を確認して再度お試しください。';
             }
             App.showModalAlert(msg, '保存エラー', 'warning');
         } finally {
@@ -1702,9 +1731,11 @@ class App {
         } catch (err) {
             console.error('[CloudStorage] List error:', err);
             if (spinner) spinner.style.display = 'none';
-            let msg = err.message || '一覧の取得に失敗しました';
-            if (msg.includes('relation "public.projects" does not exist') || msg.includes('does not exist')) {
-                msg = 'Supabase 側に projects テーブルが作成されていません。\nSupabase ダッシュボードの SQL Editor でテーブル定義スクリプトを実行してください。';
+            let msg = err?.message || '一覧の取得に失敗しました';
+            if (err?.code === 'permission-denied') {
+                msg = '一覧を取得する権限がありません。ログイン状態と Firestore セキュリティルールを確認してください。';
+            } else if (err?.code === 'unavailable') {
+                msg = 'Firestore サーバーに接続できませんでした。ネットワーク状況を確認して再度お試しください。';
             }
             if (emptyEl) {
                 emptyEl.textContent = msg;

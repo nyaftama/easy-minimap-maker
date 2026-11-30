@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{userId}/projects/{projectId}
+// Document ID: projectId (auto-generated or client-assigned project ID)
+// Fields:
+//   - name: string (required, 1..200 chars) - Project display name
+//   - data: map (required) - Serialized project state payload
+//   - created_at: string (required, 10..40 chars, immutable) - ISO 8601 creation timestamp
+//   - updated_at: string (required, 10..40 chars) - ISO 8601 last update timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path scoped by userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate exact allowed and required fields on the incoming document
+    function hasExactFields(docData, fields) {
+      return docData.keys().hasOnly(fields) && docData.keys().hasAll(fields);
+    }
+
+    // Validate string type and inclusive character length bounds
+    function isValidStringLength(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Validate Easy Minimap Maker project document schema (used for both create and update)
+    function isValidProject(docData) {
+      return hasExactFields(docData, ['name', 'data', 'created_at', 'updated_at']) &&
+        isValidStringLength(docData.name, 1, 200) &&
+        docData.data is map &&
+        isValidStringLength(docData.created_at, 10, 40) &&
+        isValidStringLength(docData.updated_at, 10, 40);
+    }
+
+    // Ensure created_at cannot be modified after initial creation
+    function isImmutableCreatedAt() {
+      return request.resource.data.created_at == resource.data.created_at;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId}/projects/{projectId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidProject(request.resource.data);
+      allow update: if isOwner(userId) && isValidProject(request.resource.data) && isImmutableCreatedAt();
+      allow delete: if isOwner(userId);
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

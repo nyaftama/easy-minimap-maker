@@ -26,7 +26,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://nyaftama.github.io/easy-minimap-maker/">
     <meta property="og:site_name" content="かんたんミニマップメーカー">
-    <meta property="og:image" content="https://nyaftama.github.io/easy-minimap-maker/img/icons/ogp.png?v=1.03a">
+    <meta property="og:image" content="https://nyaftama.github.io/easy-minimap-maker/img/icons/ogp.png?v=1.04">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
 
@@ -35,14 +35,14 @@
     <meta name="twitter:title" content="かんたんミニマップメーカー | 街歩き・車載動画向け 現在地マップ作成ツール">
     <meta name="twitter:description"
         content="OpenStreetMapの地図を用いた動画同期マップアニメーション（クロマキー素材）をブラウザ完結で作成できるツール。GPSロガーの情報も不要です。">
-    <meta name="twitter:image" content="https://nyaftama.github.io/easy-minimap-maker/img/icons/ogp.png?v=1.03a">
+    <meta name="twitter:image" content="https://nyaftama.github.io/easy-minimap-maker/img/icons/ogp.png?v=1.04">
 
     <!-- Favicon & App Icons -->
-    <link rel="icon" type="image/svg+xml" href="img/icons/favicon.svg?v=1.03a">
-    <link rel="icon" type="image/png" sizes="32x32" href="img/icons/favicon-32x32.png?v=1.03a">
-    <link rel="icon" type="image/png" sizes="16x16" href="img/icons/favicon-16x16.png?v=1.03a">
-    <link rel="apple-touch-icon" sizes="180x180" href="img/icons/apple-touch-icon.png?v=1.03a">
-    <link rel="shortcut icon" href="img/icons/favicon.ico?v=1.03a">
+    <link rel="icon" type="image/svg+xml" href="img/icons/favicon.svg?v=1.04">
+    <link rel="icon" type="image/png" sizes="32x32" href="img/icons/favicon-32x32.png?v=1.04">
+    <link rel="icon" type="image/png" sizes="16x16" href="img/icons/favicon-16x16.png?v=1.04">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/icons/apple-touch-icon.png?v=1.04">
+    <link rel="shortcut icon" href="img/icons/favicon.ico?v=1.04">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,8 +54,8 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <!-- Application CSS -->
-    <link rel="stylesheet" href="css/style.css?v=1.03a">
-    <link rel="stylesheet" href="css/timeline.css?v=1.03a">
+    <link rel="stylesheet" href="css/style.css?v=1.04">
+    <link rel="stylesheet" href="css/timeline.css?v=1.04">
 </head>
 
 <body>
@@ -101,7 +101,7 @@
             <!-- Header Meta -->
             <div class="header-meta">
                 <div class="version-group">
-                    <span class="version-badge">v1.03</span>
+                    <span class="version-badge">v1.04</span>
                     <a href="https://github.com/nyaftama/easy-minimap-maker" target="_blank" rel="noopener noreferrer"
                         class="changelog-link">GitHub</a>
                 </div>
@@ -1487,7 +1487,7 @@
         </div>
     </div>
 
-    <!-- アカウント管理モーダル (Supabase Auth: メール/パスワード + OAuth) -->
+    <!-- アカウント管理モーダル (Firebase Auth: メール/パスワード + Google) -->
     <div id="authModal" class="modal-backdrop">
         <div class="modal-content" style="max-width: 440px;">
             <div class="modal-header">
@@ -1705,13 +1705,12 @@
         </div>
     </div>
 
-    <!-- 外部スクリプト (Leaflet, JSZip, Supabase) -->
+    <!-- 外部スクリプト (Leaflet, JSZip) -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- アプリケーションモジュール -->
-    <script type="module" src="js/app.js?v=1.03a"></script>
+    <script type="module" src="js/app.js?v=1.04"></script>
     <!-- トースト通知 -->
     <div id="vrmToast" class="vrm-toast">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
